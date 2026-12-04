@@ -16,11 +16,23 @@ Uczymy dwa klasyfikatory, **drzewo decyzyjne** i **SVM**, rozpoznawać klasę ob
 
 Program pobiera dane prosto z tych linków. Kopia danych jest w folderze `data/`.
 
-## Przygotowanie środowiska (macOS / Linux)
+## Przygotowanie środowiska
+
+Najpierw zainstaluj Pythona 3: https://www.python.org/downloads/
+
+**macOS / Linux:**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+**Windows:**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
 

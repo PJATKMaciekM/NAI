@@ -21,10 +21,16 @@ Autorzy:
     - https://scikit-learn.org/stable/modules/tree.html
     - https://scikit-learn.org/stable/modules/svm.html
 
-Przygotowanie środowiska (macOS / Linux):
-    python3 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install -r requirements.txt
+Przygotowanie środowiska:
+    0. Zainstaluj Pythona 3: https://www.python.org/downloads/
+    macOS / Linux:
+        python3 -m venv .venv
+        source .venv/bin/activate
+        python -m pip install -r requirements.txt
+    Windows:
+        python -m venv .venv
+        .venv\Scripts\activate
+        python -m pip install -r requirements.txt
     # venv = osobne środowisko z bibliotekami dla projektu
     # requirements.txt = lista bibliotek: pandas, scikit-learn, matplotlib
 
