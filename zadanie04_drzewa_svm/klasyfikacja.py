@@ -328,3 +328,31 @@ def naucz_i_ocen(X, y, nazwy_klas, nazwa):
                   f"{nazwa}: SVM (kernel rbf)", f"{nazwa}_macierz_svm.png")
 
     return drzewo, svm, X_train, X_test, y_train, y_test
+
+
+# ---------------------------------------------------------------------------
+# 4. DRZEWO: GINI vs ENTROPY (nawiązanie do artykułu)
+# ---------------------------------------------------------------------------
+
+def porownaj_drzewa(X_train, X_test, y_train, y_test):
+    """
+    Porównuje drzewa z kryterium gini i entropy dla różnych głębokości.
+    Kryterium to sposób, w jaki drzewo wybiera najlepsze pytanie (podział).
+    W artykule z materiałów autorzy porównują dokładnie te dwa kryteria.
+
+    Parameters:
+        X_train, X_test (DataFrame): cechy do nauki i do testu
+        y_train, y_test (Series): klasy do nauki i do testu
+    """
+    print("\nDrzewo: kryterium i głębokość -> trafność (trening / test)")
+    for kryterium in ["gini", "entropy"]:
+        for glebokosc in [2, 4, 8, None]:
+            # None = bez limitu, drzewo rośnie, aż wszystko „zapamięta”
+            drzewo = DecisionTreeClassifier(criterion=kryterium, max_depth=glebokosc,
+                                            random_state=LOSOWOSC)
+            drzewo.fit(X_train, y_train)
+            trening = drzewo.score(X_train, y_train)
+            test = drzewo.score(X_test, y_test)
+            # score = accuracy; liczymy na treningu i na teście:
+            # duża różnica (np. 100% vs 90%) = overfitting (uczenie się na pamięć)
+            print(f"   {kryterium:8} max_depth={str(glebokosc):4} -> {trening:.2%} / {test:.2%}")
