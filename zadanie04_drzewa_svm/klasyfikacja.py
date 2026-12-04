@@ -455,3 +455,88 @@ def narysuj_granice_kerneli(X, y, nazwy_klas, cecha_x, cecha_y, nazwa):
     fig.suptitle(f"{nazwa}: granica decyzyjna SVM dla różnych kerneli "
                  f"(niebieski = {nazwy_klas[0]}, czerwony = {nazwy_klas[1]})")
     zapisz_wykres(f"{nazwa}_kernele.png")
+
+
+# ---------------------------------------------------------------------------
+# 6. PRZYKŁADOWE WYWOŁANIE KLASYFIKATORÓW
+# ---------------------------------------------------------------------------
+
+def sklasyfikuj_przyklady(drzewo, svm, przyklady, kolumny, nazwy_klas):
+    """
+    Pyta oba modele o klasę nowych, przykładowych obiektów i wypisuje odpowiedzi.
+
+    Parameters:
+        drzewo: nauczone drzewo decyzyjne
+        svm: nauczony SVM
+        przyklady (list): lista obiektów; każdy obiekt to lista liczb (cech)
+        kolumny (list): nazwy cech w tej samej kolejności co liczby
+        nazwy_klas (list): opisy klas
+    """
+    print("\nPrzykładowe dane wejściowe -> odpowiedź drzewa / odpowiedź SVM")
+    tabela = pd.DataFrame(przyklady, columns=kolumny)
+    # modele uczyły się na tabeli z nazwami kolumn, więc pytamy też tabelą
+
+    for (_, wiersz), wynik_drzewa, wynik_svm in zip(tabela.iterrows(),
+                                                    drzewo.predict(tabela),
+                                                    svm.predict(tabela)):
+        cechy = ", ".join(f"{k}={v}" for k, v in wiersz.items())
+        print(f"   [{cechy}]")
+        print(f"      drzewo: {nazwy_klas[wynik_drzewa]:10} SVM: {nazwy_klas[wynik_svm]}")
+
+
+# ---------------------------------------------------------------------------
+# PROGRAM GŁÓWNY
+# ---------------------------------------------------------------------------
+
+def przeprowadz(nazwa, X, y, nazwy_klas, cecha_x, cecha_y, przyklady):
+    """
+    Cały scenariusz dla jednego zbioru danych (kroki 2-6).
+
+    Parameters:
+        nazwa (str): nazwa zbioru
+        X (DataFrame): cechy
+        y (Series): klasy
+        nazwy_klas (list): opisy klas
+        cecha_x, cecha_y (str): dwie cechy do wykresów
+        przyklady (list): przykładowe obiekty do sklasyfikowania
+    """
+    print("\n" + "=" * 70)
+    print(f"ZBIÓR: {nazwa.upper()}")
+    print("=" * 70)
+
+    narysuj_dane(X, y, nazwy_klas, cecha_x, cecha_y, nazwa)
+    drzewo, svm, X_train, X_test, y_train, y_test = naucz_i_ocen(X, y, nazwy_klas, nazwa)
+    porownaj_drzewa(X_train, X_test, y_train, y_test)
+    porownaj_kernele(X_train, X_test, y_train, y_test, nazwa)
+    narysuj_granice_kerneli(X, y, nazwy_klas, cecha_x, cecha_y, nazwa)
+    sklasyfikuj_przyklady(drzewo, svm, przyklady, list(X.columns), nazwy_klas)
+
+
+def main():
+    """Uruchamia cały scenariusz dla obu zbiorów danych."""
+    X, y, klasy = wczytaj_banknote()
+    przeprowadz("banknote", X, y, klasy, "variance", "skewness", przyklady=[
+        [3.6, 8.7, -2.8, -0.4],
+        # duża variance i skewness -> spodziewamy się banknotu prawdziwego
+        [-2.5, -6.0, 6.5, 0.5],
+        # ujemna variance i skewness -> spodziewamy się banknotu fałszywego
+        [0.3, 1.0, 1.5, -0.5],
+        # wartości „pośrodku” -> ciekawe, co powiedzą modele
+    ])
+
+    X, y, klasy = wczytaj_rice()
+    przeprowadz("rice", X, y, klasy, "Major_Axis_Length", "Minor_Axis_Length", przyklady=[
+        [15000, 520, 225, 86, 0.92, 15300, 0.58],
+        # duże, długie ziarno -> spodziewamy się Cammeo
+        [11000, 420, 175, 81, 0.88, 11300, 0.66],
+        # mniejsze, krótsze ziarno -> spodziewamy się Osmancik
+        [12800, 465, 196, 84, 0.90, 13100, 0.62],
+        # ziarno „pośrodku” między odmianami
+    ])
+
+    print("\nGotowe! Wykresy są w folderze wykresy/, tabele w folderze wyniki/.")
+
+
+if __name__ == "__main__":
+    main()
+    # ten warunek = uruchom main() tylko, gdy odpalamy ten plik bezpośrednio
