@@ -182,3 +182,54 @@ def wczytaj_rice():
     # zamieniamy tekst na liczby: Cammeo -> 0, Osmancik -> 1
     # (True/False zamieniamy na 1/0 przez astype(int))
     return X, y, ["Cammeo", "Osmancik"]
+
+
+# ---------------------------------------------------------------------------
+# 2. WIZUALIZACJA DANYCH
+# ---------------------------------------------------------------------------
+
+def narysuj_dane(X, y, nazwy_klas, cecha_x, cecha_y, nazwa):
+    """
+    Rysuje wykres punktowy dwóch cech; każda klasa innym kolorem.
+    Zapisuje go do folderu wykresy/.
+
+    Parameters:
+        X (DataFrame): cechy
+        y (Series): klasy (0/1)
+        nazwy_klas (list): opisy klas do legendy
+        cecha_x (str): nazwa cechy na osi X
+        cecha_y (str): nazwa cechy na osi Y
+        nazwa (str): nazwa zbioru, używana w tytule i nazwie pliku
+    """
+    plt.figure(figsize=(7, 5))
+    # nowy, pusty wykres o rozmiarze 7 x 5 cali
+
+    for numer, opis in enumerate(nazwy_klas):
+        # enumerate daje parę: numer klasy (0, 1) i jej opis
+        punkty = X[y == numer]
+        # wybieramy tylko wiersze z tej klasy
+        plt.scatter(punkty[cecha_x], punkty[cecha_y], s=10, alpha=0.6, label=opis)
+        # scatter = punkty; s = wielkość, alpha = przezroczystość
+
+    plt.xlabel(cecha_x)
+    plt.ylabel(cecha_y)
+    plt.title(f"{nazwa}: {cecha_x} vs {cecha_y}")
+    plt.legend()
+    zapisz_wykres(f"{nazwa}_dane.png")
+
+
+def zapisz_wykres(nazwa_pliku):
+    """
+    Zapisuje aktualny wykres do folderu wykresy/ i go zamyka.
+
+    Parameters:
+        nazwa_pliku (str): nazwa pliku PNG, np. "rice_dane.png"
+    """
+    os.makedirs(os.path.join(FOLDER, "wykresy"), exist_ok=True)
+    sciezka = os.path.join(FOLDER, "wykresy", nazwa_pliku)
+    plt.tight_layout()
+    # tight_layout = żeby podpisy się nie ucinały
+    plt.savefig(sciezka, dpi=120)
+    plt.close()
+    # zamykamy wykres, żeby kolejne rysowały się od zera
+    print(f"   [wykres zapisany: wykresy/{nazwa_pliku}]")
