@@ -356,3 +356,102 @@ def porownaj_drzewa(X_train, X_test, y_train, y_test):
             # score = accuracy; liczymy na treningu i na teście:
             # duża różnica (np. 100% vs 90%) = overfitting (uczenie się na pamięć)
             print(f"   {kryterium:8} max_depth={str(glebokosc):4} -> {trening:.2%} / {test:.2%}")
+
+
+# ---------------------------------------------------------------------------
+# 5. SVM: RÓŻNE KERNELE I PARAMETRY
+# ---------------------------------------------------------------------------
+
+USTAWIENIA_SVM = [
+    {"kernel": "linear", "C": 0.1},
+    {"kernel": "linear", "C": 10},
+    {"kernel": "poly", "degree": 2, "C": 1},
+    {"kernel": "poly", "degree": 3, "C": 1},
+    {"kernel": "rbf", "gamma": 0.1, "C": 1},
+    {"kernel": "rbf", "gamma": "scale", "C": 1},
+    {"kernel": "rbf", "gamma": "scale", "C": 100},
+    {"kernel": "rbf", "gamma": 10, "C": 1},
+    {"kernel": "sigmoid", "C": 1},
+]
+# kernel = kształt granicy między klasami:
+#   linear  - prosta linia (płaszczyzna)
+#   poly    - krzywa wielomianu; degree = stopień (2 = parabola, 3 = bardziej wygięta)
+#   rbf     - dowolnie wygięta granica; gamma = jak mocno się wygina
+#   sigmoid - granica w kształcie funkcji sigmoidalnej (zwykle najsłabsza)
+# C = jak bardzo karzemy pomyłki na treningu:
+#   małe C  = granica „luźna”, prostsza
+#   duże C  = granica stara się trafić każdy punkt (ryzyko overfittingu)
+
+
+def porownaj_kernele(X_train, X_test, y_train, y_test, nazwa):
+    """
+    Uczy SVM z różnymi kernelami i parametrami, wypisuje tabelkę wyników
+    i zapisuje ją do pliku wyniki/<nazwa>_kernele.csv.
+
+    Parameters:
+        X_train, X_test (DataFrame): cechy do nauki i do testu
+        y_train, y_test (Series): klasy do nauki i do testu
+        nazwa (str): nazwa zbioru (do nazwy pliku)
+    """
+    print("\nSVM: kernel i parametry -> trafność (trening / test)")
+    wiersze = []
+    # tu zbieramy wyniki, żeby na końcu zapisać je jako tabelkę
+
+    for ustawienia in USTAWIENIA_SVM:
+        model = make_pipeline(StandardScaler(), SVC(**ustawienia))
+        # **ustawienia rozpakowuje słownik, np. SVC(kernel="rbf", gamma=0.1, C=1)
+        model.fit(X_train, y_train)
+        trening = model.score(X_train, y_train)
+        test = model.score(X_test, y_test)
+
+        opis = ", ".join(f"{k}={v}" for k, v in ustawienia.items())
+        # zamienia słownik na tekst, np. "kernel=rbf, gamma=0.1, C=1"
+        print(f"   {opis:35} -> {trening:.2%} / {test:.2%}")
+        wiersze.append({"ustawienia": opis, "trening": round(trening, 4), "test": round(test, 4)})
+
+    os.makedirs(os.path.join(FOLDER, "wyniki"), exist_ok=True)
+    pd.DataFrame(wiersze).to_csv(os.path.join(FOLDER, "wyniki", f"{nazwa}_kernele.csv"), index=False)
+    print(f"   [tabela zapisana: wyniki/{nazwa}_kernele.csv]")
+
+
+def narysuj_granice_kerneli(X, y, nazwy_klas, cecha_x, cecha_y, nazwa):
+    """
+    Rysuje, jak wygląda granica decyzyjna SVM dla 4 kerneli.
+    Żeby dało się to narysować, model uczy się tylko na 2 cechach (płaski wykres).
+
+    Parameters:
+        X (DataFrame): cechy
+        y (Series): klasy
+        nazwy_klas (list): opisy klas
+        cecha_x, cecha_y (str): dwie cechy użyte do rysunku
+        nazwa (str): nazwa zbioru
+    """
+    dwie_cechy = StandardScaler().fit_transform(X[[cecha_x, cecha_y]])
+    # bierzemy tylko 2 kolumny i od razu je skalujemy
+
+    fig, osie = plt.subplots(2, 2, figsize=(10, 9))
+    # 4 małe wykresy w układzie 2 x 2
+
+    for os_wykresu, kernel in zip(osie.flat, ["linear", "poly", "rbf", "sigmoid"]):
+        model = SVC(kernel=kernel, C=1).fit(dwie_cechy, y)
+
+        # siatka punktów pokrywająca cały wykres; dla każdego punktu
+        # model mówi, jaka to klasa -> tak powstaje kolorowe tło
+        x_min, x_max = dwie_cechy[:, 0].min() - 0.5, dwie_cechy[:, 0].max() + 0.5
+        y_min, y_max = dwie_cechy[:, 1].min() - 0.5, dwie_cechy[:, 1].max() + 0.5
+        siatka_x, siatka_y = np.meshgrid(
+            np.linspace(x_min, x_max, 200),
+            np.linspace(y_min, y_max, 200))
+        tlo = model.predict(np.c_[siatka_x.ravel(), siatka_y.ravel()])
+
+        os_wykresu.contourf(siatka_x, siatka_y, tlo.reshape(siatka_x.shape), alpha=0.25, cmap="coolwarm")
+        # contourf = kolorowe obszary: jeden kolor = jedna klasa
+        os_wykresu.scatter(dwie_cechy[:, 0], dwie_cechy[:, 1], c=y, s=6, cmap="coolwarm")
+        trafnosc = model.score(dwie_cechy, y)
+        os_wykresu.set_title(f"kernel={kernel}  (trafność {trafnosc:.1%})")
+        os_wykresu.set_xlabel(f"{cecha_x} (przeskalowane)")
+        os_wykresu.set_ylabel(f"{cecha_y} (przeskalowane)")
+
+    fig.suptitle(f"{nazwa}: granica decyzyjna SVM dla różnych kerneli "
+                 f"(niebieski = {nazwy_klas[0]}, czerwony = {nazwy_klas[1]})")
+    zapisz_wykres(f"{nazwa}_kernele.png")
