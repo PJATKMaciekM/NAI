@@ -40,6 +40,21 @@ Program dla każdego zbioru: rysuje wykres danych (`banknote_wykres.png`, `rice_
 - `data/` – kopia użytych danych,
 - `screenshots/` – zrzuty ekranu z uruchomienia.
 
+## Zrzuty ekranu z uruchomienia
+
+**Zbiór 1: Banknote**
+
+![Wynik dla Banknote](screenshots/banknote_wynik.png)
+
+**Zbiór 2: Rice**
+
+![Wynik dla Rice](screenshots/rice_wynik.png)
+
+## Wizualizacja danych
+
+![Banknote](banknote_wykres.png)
+![Rice](rice_wykres.png)
+
 ## Źródła
 
 - [Analysis of Depth of Entropy and GINI Index Based Decision Trees for Predicting Diabetes](https://jns.edu.al/wp-content/uploads/2024/01/M.UlqinakuA.Ktona-FINAL.pdf)
