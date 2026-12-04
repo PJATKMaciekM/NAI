@@ -233,3 +233,98 @@ def zapisz_wykres(nazwa_pliku):
     plt.close()
     # zamykamy wykres, żeby kolejne rysowały się od zera
     print(f"   [wykres zapisany: wykresy/{nazwa_pliku}]")
+
+
+# ---------------------------------------------------------------------------
+# 3. NAUKA I METRYKI
+# ---------------------------------------------------------------------------
+
+def pokaz_metryki(model, X_test, y_test, nazwy_klas, tytul, nazwa_pliku):
+    """
+    Wypisuje metryki jakości modelu i zapisuje macierz pomyłek jako wykres.
+
+    Metryki:
+        accuracy  - jaki procent odpowiedzi był trafny,
+        precision - z obiektów oznaczonych jako dana klasa, ile naprawdę nią było,
+        recall    - z wszystkich obiektów danej klasy, ile model znalazł,
+        f1-score  - średnia z precision i recall.
+
+    Parameters:
+        model: nauczony klasyfikator
+        X_test (DataFrame): cechy danych testowych
+        y_test (Series): prawdziwe klasy danych testowych
+        nazwy_klas (list): opisy klas
+        tytul (str): nagłówek wypisywany w terminalu
+        nazwa_pliku (str): nazwa pliku z macierzą pomyłek
+
+    Returns:
+        float: accuracy (trafność) modelu na danych testowych
+    """
+    przewidziane = model.predict(X_test)
+    # model zgaduje klasy dla danych, których NIE widział przy nauce
+
+    trafnosc = accuracy_score(y_test, przewidziane)
+    print(f"\n--- {tytul} ---")
+    print(f"Accuracy (trafność): {trafnosc:.2%}")
+    # :.2% = wypisz jako procent z 2 miejscami po przecinku
+
+    print(classification_report(y_test, przewidziane, target_names=nazwy_klas, digits=3))
+    # gotowa tabelka z precision, recall i f1 dla każdej klasy
+
+    print("Macierz pomyłek (wiersze = prawda, kolumny = odpowiedź modelu):")
+    print(confusion_matrix(y_test, przewidziane))
+    # na przekątnej są trafienia, poza przekątną pomyłki
+
+    ConfusionMatrixDisplay.from_predictions(y_test, przewidziane, display_labels=nazwy_klas, cmap="Blues")
+    plt.title(tytul)
+    zapisz_wykres(nazwa_pliku)
+    return trafnosc
+
+
+def naucz_i_ocen(X, y, nazwy_klas, nazwa):
+    """
+    Dzieli dane na trening i test, uczy drzewo decyzyjne i SVM,
+    pokazuje ich metryki i rysuje drzewo.
+
+    Parameters:
+        X (DataFrame): cechy
+        y (Series): klasy
+        nazwy_klas (list): opisy klas
+        nazwa (str): nazwa zbioru (do tytułów i plików)
+
+    Returns:
+        tuple: (drzewo, svm, X_train, X_test, y_train, y_test)
+    """
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=LOSOWOSC, stratify=y)
+    # 80% danych do nauki, 20% do sprawdzenia
+    # stratify=y = w obu częściach są takie same proporcje klas
+    print(f"Dane: {len(X)} obiektów, {X.shape[1]} cech "
+          f"(trening: {len(X_train)}, test: {len(X_test)})")
+
+    # --- drzewo decyzyjne ---
+    drzewo = DecisionTreeClassifier(max_depth=4, random_state=LOSOWOSC)
+    # max_depth=4 = drzewo zada najwyżej 4 pytania po kolei;
+    # płytkie drzewo jest czytelne i mniej „uczy się na pamięć”
+    drzewo.fit(X_train, y_train)
+    # fit = nauka na danych treningowych
+    pokaz_metryki(drzewo, X_test, y_test, nazwy_klas,
+                  f"{nazwa}: drzewo decyzyjne", f"{nazwa}_macierz_drzewo.png")
+
+    plt.figure(figsize=(16, 8))
+    plot_tree(drzewo, feature_names=list(X.columns), class_names=nazwy_klas,
+              filled=True, rounded=True, fontsize=7)
+    # rysuje drzewo: w każdym węźle widać pytanie, np. "variance <= 0.32"
+    plt.title(f"{nazwa}: drzewo decyzyjne (max_depth=4)")
+    zapisz_wykres(f"{nazwa}_drzewo.png")
+
+    # --- SVM ---
+    svm = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=1))
+    # najpierw StandardScaler (wyrównuje skalę cech), potem SVM z kernelem rbf
+    # SVM liczy odległości, więc bez skalowania duża cecha (np. Area ~ 12000)
+    # „zagłuszyłaby” małą (np. Extent ~ 0,6)
+    svm.fit(X_train, y_train)
+    pokaz_metryki(svm, X_test, y_test, nazwy_klas,
+                  f"{nazwa}: SVM (kernel rbf)", f"{nazwa}_macierz_svm.png")
+
+    return drzewo, svm, X_train, X_test, y_train, y_test
