@@ -1,3 +1,41 @@
+r"""
+Klasyfikacja - sieć neuronowa (TensorFlow / Keras).
+
+Opis problemu:
+    Uczymy wielowarstwową sieć neuronową (MLP) rozpoznawać, czy banknot jest
+    prawdziwy (0), czy fałszywy (1) na podstawie 4 cech liczbowych policzonych
+    ze zdjęcia banknotu. Dane są dzielone na zbiór treningowy i testowy (70/30)
+    oraz standaryzowane przed podaniem do sieci (warstwy ukryte: 10, 20, 10
+    neuronów z aktywacją ReLU; warstwa wyjściowa: 1 neuron z aktywacją sigmoid).
+
+    Zbiór danych: Banknote Authentication (plik lokalny: banknote_authentication.csv)
+    Źródło danych: https://raw.githubusercontent.com/jbrownlee/Datasets/master/banknote_authentication.csv
+
+Autorzy:
+- Paweł Kozłowski, Maciej Moroz
+
+Źródła:
+- https://www.tensorflow.org/guide/keras/sequential_model
+- https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
+- https://scikit-learn.org/stable/modules/model_evaluation.html#classification-report
+
+Przygotowanie środowiska:
+0. Zainstaluj Pythona 3: https://www.python.org/downloads/
+   Upewnij się, że plik banknote_authentication.csv znajduje się w tym samym folderze co skrypt.
+    macOS / Linux:
+        python3 -m venv .venv
+        source .venv/bin/activate
+        python -m pip install -r ../requirements.txt
+    Windows:
+        python -m venv .venv
+        .venv\Scripts\activate
+        python -m pip install -r ../requirements.txt
+    # venv = osobne środowisko z bibliotekami dla projektu
+    # requirements.txt = lista bibliotek: pandas, numpy, matplotlib, scikit-learn, tensorflow
+
+Uruchomienie:
+    python z1_banknotes.py
+"""
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt

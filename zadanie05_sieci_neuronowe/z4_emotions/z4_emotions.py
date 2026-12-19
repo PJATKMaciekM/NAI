@@ -22,11 +22,11 @@ Przygotowanie środowiska:
     macOS / Linux:
         python3 -m venv .venv
         source .venv/bin/activate
-        python -m pip install -r requirements.txt
+        python -m pip install -r ../requirements.txt
     Windows:
         python -m venv .venv
         .venv\Scripts\activate
-        python -m pip install -r requirements.txt
+        python -m pip install -r ../requirements.txt
     # venv = osobne środowisko z bibliotekami dla projektu
     # requirements.txt = lista bibliotek: pandas, numpy, matplotlib, scikit-learn, tensorflow, scipy, ipykernel
 

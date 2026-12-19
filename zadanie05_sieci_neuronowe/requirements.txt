@@ -5,3 +5,4 @@ scikit-learn
 tensorflow
 scipy
 ipykernel
+jupyter

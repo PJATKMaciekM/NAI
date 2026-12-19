@@ -1,3 +1,38 @@
+r"""
+Klasyfikacja - sieć neuronowa (TensorFlow / Keras).
+
+Opis problemu:
+    Uczymy wielowarstwową sieć neuronową (MLP) rozpoznawać zdjęcia z 10 klas (samolot, samochód, ptak, kot, jeleń, pies, żaba, koń, statek, ciężarówka) 
+    na podstawie zbioru CIFAR-10. Dane są dzielone na zbiór treningowy i testowy (50k/10k) oraz standaryzowane przed podaniem do sieci (warstwy konwolucyjne: 32, 64, 128 filtrów z aktywacją ReLU; 
+    warstwa wyjściowa: 10 neuronów z aktywacją softmax).
+    
+    Źródło danych: https://www.cs.toronto.edu/~kriz/cifar.html
+
+Autorzy:
+- Paweł Kozłowski, Maciej Moroz
+
+Źródła:
+- https://www.tensorflow.org/guide/keras/sequential_model
+- https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
+- https://scikit-learn.org/stable/modules/model_evaluation.html#classification-report
+
+Przygotowanie środowiska:
+0. Zainstaluj Pythona 3: https://www.python.org/downloads/
+   Upewnij się, że plik cifar-10-batches-py znajduje się w tym samym folderze co skrypt.
+    macOS / Linux:
+        python3 -m venv .venv
+        source .venv/bin/activate
+        python -m pip install -r ../requirements.txt
+    Windows:
+        python -m venv .venv
+        .venv\Scripts\activate
+        python -m pip install -r ../requirements.txt
+    # venv = osobne środowisko z bibliotekami dla projektu
+    # requirements.txt = lista bibliotek: pandas, numpy, matplotlib, scikit-learn, tensorflow
+
+Uruchomienie:
+    python z2_cifar.py
+"""
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
