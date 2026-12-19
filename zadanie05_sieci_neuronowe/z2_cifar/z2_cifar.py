@@ -46,6 +46,18 @@ from tensorflow.keras.preprocessing.image import ImageDataGenerator
 from sklearn.metrics import ConfusionMatrixDisplay
 from sklearn.metrics import classification_report, confusion_matrix
 
+"""
+Sekcja 2: Wczytanie i wstępne przetwarzanie danych CIFAR-10.
+- `cifar10.load_data()`: pobiera lub wczytuje zbiór obrazów i dzieli go na zbiór
+  treningowy (`X_train`, `y_train`) oraz testowy (`X_test`, `y_test`).
+- Normalizacja pikseli: rzutowanie na typ `float32` i dzielenie przez `255.0`
+  przeskalowuje wartości jasności kanałów z przedziału [0, 255] do [0.0, 1.0],
+  co ułatwia i stabilizuje proces uczenia sieci.
+- `to_categorical(..., 10)`: przekształca etykiety klas (0–9) na wektory binarne
+  o długości 10 (one-hot encoding), wymagane przez funkcję straty `categorical_crossentropy`.
+- Wyświetlenie kształtów (dimensions) wszystkich tablic pozwala szybko zweryfikować
+  liczbę próbek, rozdzielczość obrazów i format etykiet.
+"""
 (X_train, y_train), (X_test, y_test) = cifar10.load_data()
 X_train = X_train.astype('float32') / 255.0
 X_test = X_test.astype('float32') / 255.0
@@ -56,6 +68,16 @@ print(f"y_train shape: {y_train.shape}")
 print(f"X_test shape: {X_test.shape}")
 print(f"y_test shape: {y_test.shape}")
 
+"""
+Sekcja 3: Nazwy klas i wizualizacja przykładowych obrazów.
+- `class_names`: czytelne etykiety tekstowe odpowiadające indeksom 10 klas CIFAR-10
+  (zdefiniowano również pomocniczą listę `labels` pisaną małymi literami, która nie jest
+  wykorzystywana na wykresach).
+- Pętla rysuje siatkę 4x4 zawierającą 16 pierwszych obrazów ze zbioru treningowego
+  (`X_train`), ukrywając osie i siatkę pomocniczą.
+- `class_names[np.argmax(y_train[i])]`: odczytuje indeks największej wartości (1)
+  z wektora one-hot i przypisuje odpowiednią nazwę klasy jako podpis pod obrazem.
+"""
 class_names = ['Airplane','Automobile','Bird','Cat','Deer','Dog','Frog','Horse','Ship','Truck']
 labels = ['airplane', 'automobile', 'bird', 'cat', 'deer', 
           'dog', 'frog', 'horse', 'ship', 'truck']
@@ -69,6 +91,25 @@ for i in range(16):
     plt.xlabel(class_names[np.argmax(y_train[i])])
 plt.show()
 
+"""
+Sekcja 4: Definicja architektury konwolucyjnej sieci neuronowej (CNN).
+- `INPUT_SHAPE = (32, 32, 3)`: wymiar wejściowy obrazów (32x32 piksele, 3 kanały RGB).
+- `KERNEL_SIZE = (3, 3)`: rozmiar filtra (jądra splotu) w warstwach konwolucyjnych.
+- Augmentacja danych (`RandomFlip`, `RandomTranslation`): losowe odbicia w poziomie
+  i przesunięcia do 10% wysokości/szerokości, zwiększające różnorodność danych treningowych.
+  Warstwy te są aktywne wyłącznie podczas treningu i wyłączane podczas walidacji oraz testu.
+- Trzy bloki konwolucyjne o rosnącej liczbie filtrów (32 -> 64 -> 128):
+  każdy blok zawiera dwie warstwy `Conv2D` (aktywacja `relu`, `padding='same'` zachowujący
+  rozmiar przestrzenny map cech), warstwy `BatchNormalization` stabilizujące rozkład aktywacji
+  i przyspieszające uczenie, `MaxPool2D((2, 2))` zmniejszający wymiary przestrzenne dwukrotnie
+  oraz `Dropout(0.25)` losowo wyłączający 25% neuronów w celu ograniczenia przeuczenia.
+- Część klasyfikacyjna (Classification Head):
+  * `Flatten()`: spłaszcza trójwymiarowe mapy cech do jednowymiarowego wektora.
+  * `Dense(128, activation='relu')`: warstwa w pełni połączona ucząca się nieliniowych zależności.
+  * `Dropout(0.25)`: dodatkowa regularyzacja przed warstwą wyjściową.
+  * `Dense(10, activation='softmax')`: zwraca rozkład prawdopodobieństwa dla 10 klas
+    (wartości sumują się do 1).
+"""
 INPUT_SHAPE = (32, 32, 3)
 KERNEL_SIZE = (3, 3)
 
@@ -111,6 +152,16 @@ model = Sequential([
     Dense(10, activation='softmax')
 ])
 
+"""
+Sekcja 5: Konfiguracja metryk, kompilacja modelu i podsumowanie architektury.
+- `METRICS`: monitorowane wskaźniki — dokładność (`accuracy`), precyzja (`precision`)
+  oraz czułość (`recall`).
+- `loss='categorical_crossentropy'`: funkcja straty przeznaczona dla klasyfikacji
+  wieloklasowej z etykietami w formacie one-hot.
+- `optimizer='adam'`: adaptacyjny algorytm optymalizacji gradientowej.
+- `model.summary()`: wyświetla strukturę sieci, kształty wyjść poszczególnych warstw
+  oraz liczbę trenowalnych i nietrenowalnych parametrów.
+"""
 METRICS = [
     'accuracy',
     tf.keras.metrics.Precision(name='precision'),
@@ -120,6 +171,15 @@ METRICS = [
 model.compile(loss='categorical_crossentropy', optimizer='adam', metrics=METRICS)
 model.summary()
 
+"""
+Sekcja 6: Trenowanie modelu.
+- `epochs=30`: liczba pełnych przejść przez zbiór treningowy.
+- `batch_size=64`: liczba obrazów przetwarzanych jednocześnie przed pojedynczą
+  aktualizacją wag sieci.
+- `validation_split=0.2`: wydzielenie 20% danych z `X_train` i `y_train` jako zbioru
+  walidacyjnego do bieżącego śledzenia jakości generalizacji po każdej epoce.
+- Wynik (`r`, obiekt `History`) przechowuje wartości straty i metryk dla kolejnych epok.
+"""
 r = model.fit(
     X_train, y_train,
     epochs=30,
@@ -127,6 +187,16 @@ r = model.fit(
     validation_split=0.2
 )
 
+"""
+Sekcja 7: Wizualizacja krzywych uczenia.
+Na figurze o rozmiarze 12x16 (układ siatki 4x2, zapełnione pierwsze 4 pozycje)
+wykreślane są przebiegi treningowe i walidacyjne zapisane w `r.history`:
+1. Funkcja straty (`loss` oraz `val_loss`).
+2. Dokładność (`accuracy` oraz `val_accuracy`).
+3. Precyzja (`precision` oraz `val_precision`).
+4. Czułość (`recall` oraz `val_recall`).
+Porównanie par krzywych ułatwia wykrycie ewentualnego niedouczenia lub przeuczenia modelu.
+"""
 plt.figure(figsize=(12, 16))
 
 plt.subplot(4, 2, 1)
@@ -153,6 +223,20 @@ plt.plot(r.history['val_recall'], label='val_recall')
 plt.title('Recall Function Evolution')
 plt.legend()
 
+"""
+Sekcja 8: Ewaluacja modelu, predykcja, macierz pomyłek i raport klasyfikacji.
+- `model.evaluate(X_test, y_test)`: oblicza stratę oraz metryki na zbiorze testowym;
+  element `evaluation[1]` odpowiada dokładności (accuracy), wyświetlanej w procentach.
+- `model.predict(X_test)` i `np.argmax(..., axis=1)`: wyznaczają rozkłady prawdopodobieństw
+  oraz najbardziej prawdopodobne indeksy klas (`y_pred`, a następnie ponownie wyliczone
+  `y_pred_probs` i `y_pred_classes`).
+- `y_true = np.argmax(y_test, axis=1)`: konwertuje rzeczywiste etykiety one-hot
+  z powrotem na indeksy klas (0–9).
+- `confusion_matrix` i `ConfusionMatrixDisplay`: obliczają oraz rysują macierz pomyłek
+  z etykietami klas i mapą kolorów `'summer'`.
+- `classification_report`: wypisuje szczegółowe metryki dla każdej z 10 klas
+  (precyzja, czułość, F1-score, wsparcie) oraz wartości uśrednione.
+"""
 evaluation = model.evaluate(X_test, y_test)
 print(f'Test Accuracy : {evaluation[1] * 100:.2f}%')
 
